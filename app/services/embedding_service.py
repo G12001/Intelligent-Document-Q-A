@@ -45,24 +45,3 @@ class EmbeddingService:
 
 #     def generate_embeddings(self, texts: list[str]):
 #         return self.embeddings.embed_documents(texts)
-
-
-# import os
-# from dotenv import load_dotenv
-# from langchain_google_genai import GoogleGenerativeAIEmbeddings
-
-# load_dotenv()
-
-
-# class EmbeddingService:
-#     def __init__(self):
-#         self.embeddings = GoogleGenerativeAIEmbeddings(
-#             model=os.getenv("GEMINI_EMBEDDING_MODEL",
-#                             "models/text-embedding-004")
-#         )
-
-#     def generate_embedding(self, text: str) -> list[float]:
-#         return self.embeddings.embed_query(text)
-
-#     def generate_embeddings(self, texts: list[str]) -> list[list[float]]:
-#         return self.embeddings.embed_documents(texts)

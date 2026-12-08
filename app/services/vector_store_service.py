@@ -10,6 +10,7 @@ load_dotenv()
 
 
 class VectorStoreService:
+
     def __init__(self):
         self.embedding_service = EmbeddingService()
 
@@ -88,3 +89,11 @@ class VectorStoreService:
             })
 
         return retrieved_chunks
+
+    def delete_document_vectors(self, document_id: str):
+
+        self.vector_store.delete(
+            where={
+                "document_id": document_id
+            }
+        )
