@@ -91,7 +91,7 @@
 #                 "page_number": chunk["metadata"]["page_number"],
 #                 "chunk_index": chunk["metadata"]["chunk_index"],
 #                 "content": chunk["content"],
-#                 "distance": chunk["distance"]
+#                 "distance": chunk.get("distance")
 #             })
 
 #         context = "\n\n".join(context_parts)
@@ -116,6 +116,7 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_groq import ChatGroq
 from app.services.vector_store_service import VectorStoreService
 from app.schemas.rag_output import RAGAnswer
+from app.core.services import get_hybrid_retrieval_service
 
 load_dotenv()
 
@@ -124,10 +125,10 @@ class RAGService:
 
     def __init__(self):
 
-        self.vector_store_service = VectorStoreService()
+        self.hybrid_retrieval_service = get_hybrid_retrieval_service()
 
         self.llm = ChatGroq(
-            model="openai/gpt-oss-120b",
+            model="openai/gpt-oss-20b",
             temperature=0
         )
 
@@ -173,7 +174,9 @@ class RAGService:
         ])
 
         self.structured_llm = self.llm.with_structured_output(
-            RAGAnswer
+            RAGAnswer,
+            method="json_schema",
+            strict=True,
         )
 
         self.chain = self.prompt | self.structured_llm
@@ -232,9 +235,11 @@ class RAGService:
         )
 
         # 2. Retrieve relevant chunks
-        retrieved_chunks = self.vector_store_service.search_chunks(
+        retrieved_chunks = self.hybrid_retrieval_service.search(
             query=standalone_question,
-            k=k,
+            semantic_k=10,
+            keyword_k=10,
+            final_k=k,
             document_id=document_id
         )
 
@@ -264,7 +269,7 @@ class RAGService:
                 "page_number": metadata["page_number"],
                 "chunk_index": metadata["chunk_index"],
                 "content": chunk["content"],
-                "distance": chunk["distance"]
+                "distance": chunk.get("distance")
             }
 
             context_parts.append(
@@ -313,7 +318,7 @@ class RAGService:
             return question
 
         history_text = "\n".join(
-            f"{message["role"]}: {message["content"]}"
+            f"{message['role']}: {message['content']}"
             for message in history
         )
 

@@ -1,10 +1,10 @@
 from fastapi import APIRouter, HTTPException, Depends
 
+from app.core.services import get_vector_store_service
 from app.schemas.search import (
     SearchRequest,
     SearchResponse
 )
-
 from app.services.vector_store_service import VectorStoreService
 
 router = APIRouter(
@@ -12,11 +12,13 @@ router = APIRouter(
     tags=["Search"]
 )
 
-vector_store_service = VectorStoreService()
-
 
 @router.post("/", response_model=SearchResponse)
-def search_documents(request: SearchRequest = Depends()):
+def search_documents(
+    request: SearchRequest = Depends(),
+    vector_store_service: VectorStoreService = Depends(
+        get_vector_store_service),
+):
     try:
         results = vector_store_service.search_chunks(
             query=request.query,
@@ -30,7 +32,6 @@ def search_documents(request: SearchRequest = Depends()):
             results=results
         )
     except Exception as e:
-        print(f"Error: {e}")
         raise HTTPException(
             status_code=500,
             detail="Document search failed"

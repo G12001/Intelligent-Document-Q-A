@@ -15,6 +15,13 @@ class ConversationCreateResponse(BaseModel):
     }
 
 
+class ConversationGetAllResponse(BaseModel):
+    items: list[ConversationCreateResponse]
+    total: int
+    page: int
+    limit: int
+
+
 class ConversationMessageResponse(BaseModel):
 
     id: UUID

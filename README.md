@@ -6,7 +6,7 @@ A FastAPI RAG application for uploading PDF and DOCX documents, storing document
 
 - Upload and process PDF or DOCX documents
 - Extract text and split documents into overlapping chunks
-- Generate normalized Hugging Face embeddings
+- Generate embeddings with OpenAI
 - Persist chunk vectors in ChromaDB
 - Search relevant chunks by document or across all documents
 - Chat with documents through a Groq-hosted language model
@@ -19,7 +19,7 @@ A FastAPI RAG application for uploading PDF and DOCX documents, storing document
 - FastAPI and Uvicorn
 - PostgreSQL and SQLAlchemy/Alembic
 - ChromaDB and LangChain
-- Hugging Face embeddings
+- OpenAI embeddings via `langchain-openai`
 - Groq via `langchain-groq`
 - PyPDF and python-docx
 
@@ -44,8 +44,8 @@ storage/
 
 - Python 3.10 or newer
 - PostgreSQL
+- An OpenAI API key
 - A Groq API key
-- Internet access for the first Hugging Face embedding-model download
 
 ## Setup
 
@@ -65,24 +65,19 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-The current dependency list may not include every package used by the source. If an import is missing, install it explicitly, for example:
-
-```powershell
-pip install sqlalchemy alembic psycopg[binary] langchain-huggingface langchain-chroma langchain-core langchain-groq langchain-text-splitters pypdf python-docx
-```
-
 ### 3. Configure environment variables
 
 Create a `.env` file in the project root:
 
 ```dotenv
 DATABASE_URL=postgresql+psycopg://postgres:password@localhost:5432/document_qa
+OPENAI_API_KEY=your_openai_api_key
+OPENAI_EMBEDDING_MODEL=text-embedding-3-small
 GROQ_API_KEY=your_groq_api_key
-EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
 CHROMA_PERSIST_DIRECTORY=./storage/chroma
 ```
 
-`EMBEDDING_MODEL` and `CHROMA_PERSIST_DIRECTORY` are optional. The values shown are the application defaults.
+`OPENAI_EMBEDDING_MODEL` and `CHROMA_PERSIST_DIRECTORY` are optional. The values shown are the application defaults.
 
 PostgreSQL connection URLs differ by driver. For example, with `psycopg2` use:
 
@@ -189,7 +184,7 @@ alembic upgrade head
 ## Troubleshooting
 
 - `DATABASE_URL is not configured`: add `DATABASE_URL` to `.env`.
+- OpenAI authentication errors: verify `OPENAI_API_KEY` and `OPENAI_EMBEDDING_MODEL`.
 - Groq authentication errors: verify `GROQ_API_KEY` and the selected model access.
 - PostgreSQL connection errors: confirm the database exists and the URL driver, host, port, username, and password are correct.
-- First request is slow: the embedding model may be downloading or initializing.
 - PDF/DOCX processing errors: verify that the file is readable and not password-protected.

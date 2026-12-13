@@ -1,7 +1,7 @@
 
 import uuid
 
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.orm import Session
 
 from app.models.conversation import Conversation
@@ -22,6 +22,35 @@ class ConversationRepository:
         self.db.refresh(conversation)
 
         return conversation
+
+    def get_all_conversations(
+            self,
+            page: int = 1,
+            limit: int = 10
+    ):
+
+        offset = (page - 1) * limit
+        statement = (
+            select(Conversation)
+            .limit(limit)
+            .offset(offset)
+            .order_by(Conversation.created_at.desc())
+        )
+
+        count_statement = (
+            select(func.count())
+            .select_from(statement.subquery())
+        )
+
+        conversations = self.db.scalars(statement).all()
+        total = self.db.execute(count_statement).scalar_one()
+
+        return {
+            "items": conversations,
+            "total": total,
+            "page": page,
+            "limit": limit
+        }
 
     def get_conversation(self, conversation_id: uuid.UUID):
 
@@ -68,3 +97,10 @@ class ConversationRepository:
         messages = self.db.scalars(statement).all()
 
         return list(reversed(messages))
+
+    def delete_conversation(
+        self,
+        conversation: Conversation
+    ):
+        self.db.delete(conversation)
+        self.db.commit()

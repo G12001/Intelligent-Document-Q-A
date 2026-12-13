@@ -7,15 +7,16 @@ from sqlalchemy.orm import Session
 
 from app.db.database import get_db
 
-from app.services.document_management_service import (
-    DocumentManagementService
-)
+from app.services.document_management_service import DocumentManagementService
+from app.services.hybrid_retrieval_service import HybridRetrievalService
 
 from app.schemas.document_management import (
     DocumentResponse,
     DocumentListResponse,
     DocumentDeleteResponse
 )
+
+from app.core.services import get_hybrid_retrieval_service
 
 
 router = APIRouter(
@@ -66,12 +67,16 @@ def get_document(
 )
 def delete_document(
     document_id: UUID,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    hybrid_retrieval_service: HybridRetrievalService = Depends(
+        get_hybrid_retrieval_service
+    ),
 ):
 
     service = DocumentManagementService(db)
 
     try:
+        hybrid_retrieval_service.refresh_index()
 
         return service.delete_document(document_id)
 

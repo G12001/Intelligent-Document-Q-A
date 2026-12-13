@@ -25,7 +25,7 @@ class SourceReference(BaseModel):
     page_number: int
     chunk_index: int
     content: str
-    distance: float
+    distance: float | None = None
 
 
 class ChatResponse(BaseModel):

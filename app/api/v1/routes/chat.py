@@ -2,6 +2,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
@@ -37,6 +38,12 @@ def chat(
 
         return ChatResponse(**response)
 
+    except ValidationError as exception:
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to process conversation"
+        )
+
     except ValueError as e:
         raise HTTPException(
             status_code=404,
@@ -44,7 +51,6 @@ def chat(
         )
 
     except Exception as exception:
-        print(f"Error: {exception}")
         raise HTTPException(
             status_code=500,
             detail="Failed to process conversation"
