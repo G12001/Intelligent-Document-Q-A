@@ -1,5 +1,6 @@
 from fastapi import APIRouter, HTTPException, Depends
 
+from app.core.logging import get_logger, log_exception
 from app.core.services import get_vector_store_service
 from app.schemas.search import (
     SearchRequest,
@@ -11,6 +12,7 @@ router = APIRouter(
     prefix="/search",
     tags=["Search"]
 )
+logger = get_logger(__name__)
 
 
 @router.post("/", response_model=SearchResponse)
@@ -32,6 +34,12 @@ def search_documents(
             results=results
         )
     except Exception as e:
+        log_exception(
+            logger,
+            "Document search failed for query=%r",
+            e,
+            request.query,
+        )
         raise HTTPException(
             status_code=500,
             detail="Document search failed"

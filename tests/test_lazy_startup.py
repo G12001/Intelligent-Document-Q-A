@@ -41,7 +41,15 @@ class LazyStartupTests(unittest.TestCase):
         mock_vector_store.get_all_chunks.return_value = [chunk]
         mock_vector_store.search_documents.return_value = [chunk]
 
-        hybrid = HybridRetrievalService(vector_store_service=mock_vector_store)
+        mock_rerank = MagicMock()
+        mock_rerank.rerank.side_effect = (
+            lambda query, documents, top_k=5: documents[:top_k]
+        )
+
+        hybrid = HybridRetrievalService(
+            vector_store_service=mock_vector_store,
+            rerank_service=mock_rerank,
+        )
         mock_vector_store.get_all_chunks.assert_not_called()
 
         results = hybrid.search("lazy startup")

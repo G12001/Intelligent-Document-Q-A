@@ -5,10 +5,10 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from sqlalchemy.orm import Session
 
+from app.core.logging import get_logger, log_exception
 from app.db.database import get_db
 
 from app.services.document_management_service import DocumentManagementService
-from app.services.hybrid_retrieval_service import HybridRetrievalService
 
 from app.schemas.document_management import (
     DocumentResponse,
@@ -16,13 +16,12 @@ from app.schemas.document_management import (
     DocumentDeleteResponse
 )
 
-from app.core.services import get_hybrid_retrieval_service
-
 
 router = APIRouter(
     prefix="/documents",
     tags=["Document Management"]
 )
+logger = get_logger(__name__)
 
 
 @router.get("/", response_model=DocumentListResponse)
@@ -68,26 +67,32 @@ def get_document(
 def delete_document(
     document_id: UUID,
     db: Session = Depends(get_db),
-    hybrid_retrieval_service: HybridRetrievalService = Depends(
-        get_hybrid_retrieval_service
-    ),
 ):
 
     service = DocumentManagementService(db)
 
     try:
-        hybrid_retrieval_service.refresh_index()
-
         return service.delete_document(document_id)
 
     except ValueError as e:
+        logger.warning(
+            "Document not found during deletion document_id=%s: %s",
+            document_id,
+            e,
+        )
 
         raise HTTPException(
             status_code=404,
             detail=str(e)
         )
 
-    except Exception:
+    except Exception as exception:
+        log_exception(
+            logger,
+            "Failed to delete document document_id=%s",
+            exception,
+            document_id,
+        )
 
         raise HTTPException(
             status_code=500,

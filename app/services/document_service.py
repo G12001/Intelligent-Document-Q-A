@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pypdf import PdfReader
 from docx import Document
 from app.schemas.document import (
@@ -25,7 +27,7 @@ class DocumentService:
             )
 
         return ExtractedDocument(
-            filename=file_path.split("/")[-1],
+            filename=Path(file_path).name,
             file_type="pdf",
             total_pages=len(reader.pages),
             pages=pages
@@ -49,7 +51,7 @@ class DocumentService:
         ]
 
         return ExtractedDocument(
-            filename=file_path.split("/")[-1],
+            filename=Path(file_path).name,
             file_type="docx",
             total_pages=1,
             pages=pages

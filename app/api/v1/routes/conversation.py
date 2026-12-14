@@ -40,7 +40,7 @@ def get_all_conversations(
 
     service = ConversationService(db)
 
-    return service.repository.get_all_conversations(
+    return service.get_all_conversations(
         page=page,
         limit=limit
     )
@@ -51,15 +51,13 @@ def get_conversation_history(conversation_id: UUID, db: Session = Depends(get_db
 
     service = ConversationService(db)
 
-    conversation = service.repository.get_conversation(conversation_id)
+    messages = service.get_conversation_history(conversation_id, limit=100)
 
-    if not conversation:
+    if messages is None:
         raise HTTPException(
             status_code=404,
             detail="Conversation not found"
         )
-
-    messages = service.repository.get_messages(conversation_id, limit=100)
 
     return ConversationHistoryResponse(
         conversation_id=conversation_id,
@@ -69,20 +67,19 @@ def get_conversation_history(conversation_id: UUID, db: Session = Depends(get_db
         ]
     )
 
+
 @router.delete("/{conversation_id}")
 def delete_conversation(conversation_id: UUID, db: Session = Depends(get_db)):
 
     service = ConversationService(db)
 
-    conversation = service.repository.get_conversation(conversation_id)
+    deleted = service.delete_conversation(conversation_id)
 
-    if not conversation:
+    if not deleted:
         raise HTTPException(
             status_code=404,
             detail="Conversation not found"
         )
-
-    service.repository.delete_conversation(conversation)
 
     return {
         "message": "Conversation deleted successfully"

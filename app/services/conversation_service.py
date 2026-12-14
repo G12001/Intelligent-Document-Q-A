@@ -1,4 +1,3 @@
-
 import uuid
 
 from sqlalchemy.orm import Session
@@ -12,14 +11,59 @@ from app.services.rag_service import RAGService
 
 class ConversationService:
 
-    def __init__(self, db: Session):
+    def __init__(
+        self,
+        db: Session,
+        rag_service: RAGService | None = None,
+    ):
 
         self.repository = ConversationRepository(db)
-        self.rag_service = RAGService()
+        self._rag_service = rag_service
+
+    @property
+    def rag_service(self) -> RAGService:
+        """Lazily initialize RAGService only when chat generation is needed."""
+        if self._rag_service is None:
+            self._rag_service = RAGService()
+        return self._rag_service
 
     def create_conversation(self):
 
         return self.repository.create_conversation()
+
+    def get_all_conversations(
+        self,
+        page: int = 1,
+        limit: int = 10,
+    ):
+
+        return self.repository.get_all_conversations(
+            page=page,
+            limit=limit,
+        )
+
+    def get_conversation_history(
+        self,
+        conversation_id: uuid.UUID,
+        limit: int = 100,
+    ):
+
+        conversation = self.repository.get_conversation(conversation_id)
+
+        if not conversation:
+            return None
+
+        return self.repository.get_messages(conversation_id, limit=limit)
+
+    def delete_conversation(self, conversation_id: uuid.UUID) -> bool:
+
+        conversation = self.repository.get_conversation(conversation_id)
+
+        if not conversation:
+            return False
+
+        self.repository.delete_conversation(conversation)
+        return True
 
     def chat(
         self,

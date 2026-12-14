@@ -12,6 +12,10 @@ from app.services.bm25_retriever_service import (
     BM25RetrieverService
 )
 
+from app.services.reranking_service import (
+    RerankingService
+)
+
 
 class HybridRetrievalService:
 
@@ -20,10 +24,12 @@ class HybridRetrievalService:
         vector_store_service: VectorStoreService | None = None,
         bm25_service: BM25RetrieverService | None = None,
         fusion_service: RetrievalFusionService | None = None,
+        rerank_service: RerankingService | None = None,
     ):
         self._vector_store_service = vector_store_service
         self.bm25_service = bm25_service or BM25RetrieverService()
         self.fusion_service = fusion_service or RetrievalFusionService()
+        self.rerank_service = rerank_service or RerankingService()
         self._index_initialized = False
         self._lock = RLock()
 
@@ -77,6 +83,7 @@ class HybridRetrievalService:
         )
 
         # 3. Combine both result lists
+        candidate_k = max(final_k * 2, 10)
         fused_results = (
             self.fusion_service.reciprocal_rank_fusion(
                 result_lists=[
@@ -84,14 +91,23 @@ class HybridRetrievalService:
                     keyword_results
                 ],
                 k=60,
-                top_n=final_k
+                top_n=candidate_k
             )
         )
 
-        # 4. Convert results to the existing RAG format.
+        # 4. Cross-encoder reranking
+        reranked_results = (
+            self.rerank_service.rerank(
+                query=query,
+                documents=fused_results,
+                top_k=final_k
+            )
+        )
+
+        # 5. Convert results to the existing RAG format.
         retrieved_chunks = []
 
-        for document in fused_results:
+        for document in reranked_results:
 
             metadata = dict(document.metadata)
 
@@ -99,7 +115,8 @@ class HybridRetrievalService:
                 "content": document.page_content,
                 "metadata": metadata,
                 "distance": metadata.get("distance"),
-                "rrf_score": metadata["rrf_score"]
+                "rrf_score": metadata["rrf_score"],
+                "rerank_score": metadata.get("rerank_score")
             })
 
         return retrieved_chunks

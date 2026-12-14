@@ -26,6 +26,7 @@ IMPORT_TO_PACKAGE = {
     "langchain_text_splitters": "langchain-text-splitters",
     "pydantic": "pydantic",
     "pypdf": "pypdf",
+    "sentence_transformers": "sentence-transformers",
     "sqlalchemy": "sqlalchemy",
 }
 
@@ -81,8 +82,6 @@ class EmbeddingAndDependenciesTests(unittest.TestCase):
             "langchain-huggingface",
             "huggingface-hub",
             "huggingface_hub",
-            "sentence-transformers",
-            "transformers",
         ):
             self.assertNotIn(disallowed, req_names)
 
@@ -90,6 +89,7 @@ class EmbeddingAndDependenciesTests(unittest.TestCase):
             "chromadb",
             "psycopg",
             "rank-bm25",
+            "sentence-transformers",
             "uvicorn",
             "python-multipart",
         ):
